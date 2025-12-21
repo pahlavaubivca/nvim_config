@@ -4,12 +4,12 @@ require("Comment").setup()
 
 local map = vim.keymap.set
 local opts = { noremap = true, silent = true }
-local bookmarks = require("bookmarks")
+-- local bookmarks = require("bookmarks")
 local comment = require("Comment.api")
 local esc = vim.api.nvim_replace_termcodes("<ESC>", true, false, true)
 local smart_bdelete_utils = require("utils.smart_bdelete")
 -- Quick save/quit
-map("n", "<leader>w", ":w<CR>", { desc = "Write" })
+map("n", "<leader>wa", ":wa<CR>", { desc = "Write" })
 map("n", "<leader>q", ":q<CR>", { desc = "Quit" })
 
 map("n", "<leader>op", "<cmd>NvimTreeToggle<CR>", { desc = "Explorer" })
@@ -82,6 +82,23 @@ map("x", "<leader>ec", function()
 end, { desc = "Toggle line comment on selection" })
 
 map("n", "<leader>eer", "<leader>rn", { remap = true })
+map("n", "<leader>erp", ':let @+=expand("%:.")<CR>', { desc = "Get relative path for current file." })
+
+map("n", "<leader>eap", ':let @+=expand("%:p")<CR>', { desc = "Get absolute path for current file." })
+
+map("n", "<leader>efr", ":edit<CR>", { desc = "Reload file from disk." })
+-- map("i", "<C-j>", 'copilot#Accept("<CR>")', { desc = "Copilot accept" })
+map("i", "<C-j>", 'copilot#Accept("\\<CR>")', {
+	expr = true,
+	replace_keycodes = false,
+})
+map("i", "<C-k>", "<Plug>(copilot-accept-word)")
+
+-- map("i", "<C-j>", 'copilot#Accept("")', {
+-- 	expr = true,
+-- 	replace_keycodes = false,
+-- })
+vim.g.copilot_no_tab_map = true
 -- DAP
 map("n", "<F9>", function()
 	require("dap").continue()
@@ -106,65 +123,50 @@ end, { desc = "DAP UI" })
 --
 
 -- map("n", "<leader>ot", ":belowright 15split | term<CR>", { desc = "Open terminal split" })
-map("n", "<leader>ot", function()
-	vim.cmd("ToggleTerm direction=horizontal count=1")
-end, { desc = "Terminal 1 (bottom)" })
+-- map("n", "<leader>ot1", function()
+-- 	vim.cmd("ToggleTerm direction=horizontal count=1")
+-- end, { desc = "Terminal 1 (bottom)" })
+--
+-- map("n", "<leader>ot2", function()
+-- 	vim.cmd("ToggleTerm direction=horizontal count=2")
+-- end, { desc = "Terminal 2 (bottom)" })
+local next_term_id = 1
+
+local function open_new_toggleterm_bottom()
+	-- open/toggle terminal with this id at the bottom
+	vim.cmd(next_term_id .. "ToggleTerm direction=horizontal name=New Terminal#" .. next_term_id)
+	next_term_id = next_term_id + 1
+end
+
+map("n", "<leader>ot", open_new_toggleterm_bottom, { desc = "New ToggleTerm (bottom)" })
+map("n", "<leader>ttl", ":TermSelect<CR>", { desc = "Show list of all ToggleTerm instances" })
+
+-- map("n", "<leader>ot", function()
+-- 	vim.cmd("ToggleTerm direction=horizontal count=1")
+-- end, { desc = "Terminal 1 (bottom)" })
 map("t", "<Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
 -- window operations
 map("n", "<leader>w", "<C-w>", { remap = true, desc = "Window prefix" })
 -- So now:
---   <leader>wh = go left
---   <leader>wj = go down
---   <leader>wk = go up
---   <leader>wl = go right
---   <leader>ws = split horizontally
---   <leader>wv = split vertically
---   <leader>wc = close window
---   <leader>wo = only this window
 
 -- Terminal mode: first leave terminal mode then send <C-w>
-map("t", "<leader>w", [[<C-\><C-n><C-w>]], { remap = true, desc = "Window prefix (terminal)" })
+-- map("t", "<leader>w", [[<C-\><C-n><C-w>]], { remap = true, desc = "Window prefix (terminal)" })
 map("n", "<C-h>", "3<C-w><", opts) -- make window 2 cols narrower
 map("n", "<C-l>", "3<C-w>>", opts) -- make window 2 cols wider
 map("n", "<C-k>", "3<C-w>+", opts) -- make window 2 rows taller
 map("n", "<C-j>", "3<C-w>-", opts) -- make window 2 rows shorter
-vim.keymap.set("n", "<leader>wm", function()
+vim.keymap.set("n", "<leader>wml", function()
 	local buf = vim.api.nvim_get_current_buf()
 	vim.cmd("wincmd l") -- jump to right window
 	vim.api.nvim_win_set_buf(0, buf) -- set that window's buffer
 	vim.cmd("wincmd h") -- (optional) jump back
 end, { desc = "Move buffer to right window" })
--- map("n", "<leader>bn", b.cycle_next, { desc = "Next buffer" })
--- map("n", "<leader>bp", b.cycle_prev, { desc = "Prev buffer" })
--- map("n", "<leader>bc", ":bdelete<CR>", { desc = "Close buffer" })
--- local function smart_bdelete()
--- 	local bufnr = vim.api.nvim_get_current_buf()
--- 	-- special/side buffers should keep :q behavior
--- 	local bt = vim.bo.buftype
--- 	local ft = vim.bo.filetype
--- 	local special_ft = { NvimTree = true, aerial = true, qf = true, help = true, lazy = true, ["neo-tree"] = true }
---
--- 	if bt ~= "" or special_ft[ft] then
--- 		vim.cmd("quit")
--- 		return
--- 	end
---
--- 	-- If more than one listed buffer, move to next then delete current
--- 	local listed = vim.fn.getbufinfo({ buflisted = 1 })
--- 	if #listed > 1 then
--- 		-- prefer next, fallback to previous
--- 		local ok = pcall(vim.cmd, "bnext")
--- 		if not ok then
--- 			pcall(vim.cmd, "bprevious")
--- 		end
--- 	else
--- 		-- this was the only buffer: open a fresh one in-place
--- 		vim.cmd("enew")
--- 	end
---
--- 	-- finally delete old buffer
--- 	pcall(vim.cmd, "bdelete " .. bufnr)
--- end
+vim.keymap.set("n", "<leader>wmh", function()
+	local buf = vim.api.nvim_get_current_buf()
+	vim.cmd("wincmd h") -- jump to right window
+	vim.api.nvim_win_set_buf(0, buf) -- set that window's buffer
+	vim.cmd("wincmd l") -- (optional) jump back
+end, { desc = "Move buffer to right window" })
 map("n", "<leader>tn", ":enew<CR>", { desc = "New tab" })
 -- map("n", "<leader>tc", ":bdelete<CR>", { desc = "Close tab" })
 
@@ -173,17 +175,9 @@ vim.api.nvim_create_user_command("Bclose", smart_bdelete_utils.smart_bdelete, {}
 map("n", "<leader>tl", ":BufferLineCycleNext<CR>", { desc = "Next tab" })
 map("n", "<leader>th", ":BufferLineCyclePrev<CR>", { desc = "Prev tab" })
 -- bookmarks
-map("n", "<leader>bb", function()
-	bookmarks.toggle_bookmarks()
-end)
-
-map("n", "<leader>ba", function()
-	bookmarks.add_bookmarks(false)
-end)
-map("n", "<leader>bc", function()
-	bookmarks.close_bookmarks()
-end)
-
+--
+vim.keymap.set("n", "<leader>bc", "<cmd>cclose<CR>", { silent = true })
+--
 -- git keymap
 
 map("n", "<leader>gs", ":Gitsigns stage_hunk<CR>", { desc = "Stage hunk" })
@@ -211,6 +205,8 @@ map("n", "<leader>gc", ":Neogit commit<CR>", { desc = "Neogit commit popup" })
 map("n", "<leader>gb", ":Neogit branch<CR>", { desc = "Neogit branch popup" })
 map("n", "<leader>gF", ":Neogit pull<CR>", { desc = "Neogit pull" })
 map("n", "<leader>gP", ":Neogit push<CR>", { desc = "Neogit push" })
+
+map("n", "<leader>gm", ":Neogit merge<CR>", { desc = "Neogit merge popup" })
 
 -- Tip: inside Neogit status buffer:
 --   s = stage hunk/file, u = unstage, cc = commit, P = push, F = pull, etc.

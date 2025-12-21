@@ -31,6 +31,38 @@ vim.opt.splitbelow = true -- terminals/splits open downward by default
 vim.opt.splitright = true -- vertical splits open to the right
 vim.opt.equalalways = false
 vim.opt.splitkeep = "screen"
+vim.opt.foldmethod = "indent"
+vim.opt.foldenable = true
+vim.opt.foldlevelstart = 99
+
+-- vim.opt.cmdheight = 1
+vim.opt.cmdheight = 0
+vim.api.nvim_create_autocmd("VimResized", {
+	callback = function()
+		-- force it back
+		vim.opt.cmdheight = 1
+		-- optional: redraw to clean leftover messages
+		vim.cmd("redraw")
+	end,
+})
+vim.api.nvim_create_autocmd({ "VimResized", "WinResized", "BufWinEnter" }, {
+	callback = function()
+		vim.schedule(function()
+			vim.opt.cmdheight = 1
+			vim.cmd("redraw")
+		end)
+	end,
+})
+-- vim.api.nvim_create_autocmd("OptionSet", {
+-- 	pattern = "cmdheight",
+-- 	callback = function()
+-- 		-- show who did it
+-- 		vim.schedule(function()
+-- 			print("cmdheight changed to", vim.o.cmdheight)
+-- 			print(debug.traceback("cmdheight changed here", 2))
+-- 		end)
+-- 	end,
+-- })
 -- stop "current window gets bigger on focus" behavior
 -- vim.opt.winwidth = 75 -- disable focus-min width
 -- vim.opt.winheight = 1 -- disable focus-min height
@@ -55,6 +87,7 @@ require("config.keymaps")
 -- Modules
 require("config.treesitter")
 require("config.lsp")
+-- require("config.rust-lsp")
 require("config.format")
 require("config.dap")
 
@@ -67,3 +100,4 @@ require("config.lualine")
 require("config.unsaved")
 -- Theme
 -- vim.cmd.colorscheme("catppuccin")
+-- require("lspconfig").

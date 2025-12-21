@@ -3,7 +3,7 @@ require("mason").setup()
 
 -- mason-lspconfig: install servers, and auto-enable them
 require("mason-lspconfig").setup({
-	ensure_installed = { "clangd", "rust_analyzer", "lua_ls" },
+	ensure_installed = { "clangd", "lua_ls", "protols" },
 	-- By default v2+ auto-enables servers via vim.lsp.enable()
 	-- set automatic_enable=false if you want to call vim.lsp.enable() manually
 })
@@ -44,6 +44,16 @@ vim.g.rustaceanvim = {
 			["rust-analyzer"] = {
 				cargo = { allFeatures = true }, -- note camelCase per RA schema
 				check = { command = "clippy" },
+				lruCapacity = 64,
+				numThreads = 4,
+				files = {
+					excludeDirs = {
+						".git",
+						-- "target",
+						"node_modules",
+						".direnv",
+					},
+				},
 			},
 		},
 	},
@@ -55,7 +65,7 @@ vim.lsp.config["lua_ls"] = {
 	settings = {
 		Lua = {
 			diagnostics = { globals = { "vim" } },
-			workspace = { checkThirdParty = false },
+			workspace = { checkThirdParty = true },
 			telemetry = { enable = false },
 		},
 	},

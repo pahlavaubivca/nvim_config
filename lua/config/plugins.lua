@@ -6,8 +6,9 @@ return {
 		lazy = false,
 		priority = 1000,
 		opts = {
-			flavour = "mocha", -- macchiato for light
-			transparent_background = false,
+			flavour = "macchiato", -- macchiato for light
+			transparent_background = true,
+			term_colors = false,
 			integrations = {
 				treesitter = true,
 				gitsigns = true,
@@ -34,6 +35,52 @@ return {
 		config = function(_, opts)
 			require("catppuccin").setup(opts)
 			vim.cmd.colorscheme("catppuccin")
+			-- Full transparency override
+			local transparent_groups = {
+				"Normal",
+				"NormalNC",
+				"NormalFloat",
+				"FloatBorder",
+				"SignColumn",
+				"LineNr",
+				"CursorLineNr",
+				"Folded",
+				"FoldColumn",
+				"TabLineFill",
+				"StatusLine",
+				"StatusLineNC",
+				"EndOfBuffer",
+				"MsgArea",
+			}
+
+			for _, group in ipairs(transparent_groups) do
+				vim.api.nvim_set_hl(0, group, { bg = "none" })
+			end
+
+			-- Extra: make Gitsigns backgrounds transparent
+			local git_groups = {
+				"GitSignsAdd",
+				"GitSignsChange",
+				"GitSignsDelete",
+			}
+			for _, group in ipairs(git_groups) do
+				vim.api.nvim_set_hl(0, group, { bg = "none" })
+			end
+
+			-- Extra: make diff highlights transparent
+			local diff_groups = {
+				"DiffAdd",
+				"DiffChange",
+				"DiffDelete",
+				"DiffText",
+			}
+
+			for _, group in ipairs(diff_groups) do
+				vim.api.nvim_set_hl(0, group, { bg = "none", ctermbg = "none" })
+
+				-- vim.api.nvim_set_hl(0, group, { sp = "#a6da95", underline = true })
+				-- vim.api.nvim_set_hl(0, group, { bg = "none" })
+			end
 		end,
 	},
 	{
@@ -50,7 +97,7 @@ return {
 		},
 		config = function(_, opts)
 			require("nvim-tree").setup(opts)
-			vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { desc = "Explorer" })
+			-- vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { desc = "Explorer" })
 		end,
 	},
 	{
@@ -73,6 +120,7 @@ return {
 		},
 	},
 	{ "nvim-lualine/lualine.nvim" },
+	{ "github/copilot.vim" },
 	{ "folke/which-key.nvim" },
 
 	-- Files & search
@@ -90,20 +138,38 @@ return {
 		},
 	},
 	{
-		"crusj/bookmarks.nvim",
-		branch = "main",
+		"tomasky/bookmarks.nvim",
+		event = "VimEnter",
 		dependencies = { "nvim-telescope/telescope.nvim" },
-		opts = {
-			-- storage_dir = vim.fn.stdpath("data") .. "/bookmarks",
-			-- sign_icon = "",
-			sign_icon = "",
-		},
-		config = function(_, opts)
-			require("bookmarks").setup({
-				-- storage_dir = vim.fn.stdpath("data") .. "/bookmarks",
-				sign_icon = "",
-				-- sign_icon = "*",
+		config = function()
+			local bookmarks = require("bookmarks")
+
+			bookmarks.setup({
+				-- where to store bookmarks
+				save_file = vim.fn.expand("$HOME/.bookmarks"),
+
+				keywords = {
+					["@t"] = "☑️ ",
+					["@w"] = "⚠️ ",
+					["@f"] = "⛏ ",
+					["@n"] = " ",
+				},
+				-- no on_attach here
 			})
+
+			-- global keymaps (work in every buffer)
+			local map = vim.keymap.set
+			local opts = { silent = true }
+
+			-- <leader>ba – add / toggle bookmark on this line
+			map("n", "<leader>ba", bookmarks.bookmark_toggle, opts)
+
+			-- <leader>bb – list bookmarks (quickfix)
+			map("n", "<leader>bb", bookmarks.bookmark_list, opts)
+
+			-- <leader>bc – clear all bookmarks in this buffer
+			map("n", "<leader>bc", bookmarks.bookmark_clean, opts)
+
 			require("telescope").load_extension("bookmarks")
 		end,
 	},
@@ -113,11 +179,14 @@ return {
 	{ "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
 	{ "williamboman/mason.nvim" },
 	{ "williamboman/mason-lspconfig.nvim" },
-	{ "neovim/nvim-lspconfig" },
+	{
+		"neovim/nvim-lspconfig",
+	},
 	{ "numToStr/Comment.nvim" },
 
 	-- Rust & C/C++ helpers
 	{ "mrcjkb/rustaceanvim", version = "*" }, -- Rust tools (uses rust-analyzer)
+	-- { "rust-lang/rust-analyzer" },
 	{ "p00f/clangd_extensions.nvim" }, -- Extra UI for clangd (inlay hints, etc.)
 
 	-- Formatting & linting
@@ -133,6 +202,7 @@ return {
 
 	-- Completion core + sources + UI
 	{ "hrsh7th/nvim-cmp" },
+	{ "lukas-reineke/cmp-under-comparator" },
 	{ "hrsh7th/cmp-nvim-lsp" },
 	{ "hrsh7th/cmp-buffer" },
 	{ "hrsh7th/cmp-path" },
@@ -175,6 +245,12 @@ return {
 			auto_save_enabled = true,
 			auto_restore_enabled = false, -- manual restore (safer)
 			auto_create_enabled = true,
+
+			enabled = true, -- master switch
+			auto_save = true, -- autosave on exit
+			auto_restore = false, -- you wanted manual restore = safer
+			auto_create = true, -- auto-create new sessions when they don't exist
+			args_allow_files_auto_save = true,
 			use_git_branch = true, -- unique session per branch (optional)
 			suppressed_dirs = { "~/" }, -- don’t create a session in $HOME
 			bypass_save_file_types = { "NvimTree", "neo-tree", "lazy", "help", "TelescopePrompt" },
